@@ -1,0 +1,128 @@
+<div class="results-body">
+  @if (isLoading) {
+    <div class="state-message">
+      <span class="spinner"></span>
+      <span>Analyzing your program...</span>
+    </div>
+  } @else if (isEmptyInput) {
+    <div class="state-message">
+      <span class="state-icon">⌨</span>
+      <strong>Nothing to analyze yet</strong>
+      <span>Write a mathematical statement in the editor to begin.</span>
+    </div>
+  } @else if (!result) {
+    <div class="state-message">
+      <span class="state-icon">⌘</span>
+      <strong>Ready for your first program</strong>
+      <span>Enter an expression on the left and the compiler results will appear here.</span>
+    </div>
+  } @else if (phaseErrors.length > 0) {
+    <div class="section-heading error-heading">
+      <div>
+        <span class="eyebrow">{{ selectedPhase }} analysis</span>
+        <h3>{{ phaseErrors.length }} issue{{ phaseErrors.length === 1 ? '' : 's' }} found</h3>
+      </div>
+      <span class="count-pill danger">{{ phaseErrors.length }} errors</span>
+    </div>
+    <div class="error-list">
+      @for (error of phaseErrors; track $index) {
+        <article class="error-card">
+          <div class="error-topline">
+            <span class="error-tag">{{ error.phase }} error</span>
+            <span class="error-location">Line {{ error.position.line }}, column {{ error.position.column }}</span>
+          </div>
+          <p>{{ error.message }}</p>
+          @if (error.expected && error.actual) {
+            <div class="error-details">Expected: <b>{{ error.expected }}</b> · Found: <b>{{ error.actual }}</b></div>
+          }
+          @if (error.variableName) {
+            <div class="error-details">Variable: <b>{{ error.variableName }}</b></div>
+          }
+        </article>
+      }
+    </div>
+  } @else {
+    @switch (selectedPhase) {
+      @case ('lexical') {
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Phase 01 · Lexical analysis</span>
+            <h3>Tokens produced</h3>
+            <p>Each piece of your source code is identified and classified.</p>
+          </div>
+          <span class="count-pill">{{ tokens.length }} tokens</span>
+        </div>
+        @if (tokens.length > 0) {
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Token type</th><th>Text</th><th>Location</th><th>Value</th></tr></thead>
+              <tbody>
+                @for (token of tokens; track $index) {
+                  <tr>
+                    <td><span class="token-badge" [class.eof-badge]="token.type === 'EOF'">{{ token.type }}</span></td>
+                    <td class="code-value">{{ token.lexeme || '—' }}</td>
+                    <td class="muted">L{{ token.position.line }} : C{{ token.position.column }}</td>
+                    <td class="muted">{{ token.literal === undefined ? '—' : token.literal }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="empty-note">No tokens were produced.</div>
+        }
+      }
+      @case ('syntax') {
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Phase 02 · Syntax analysis</span>
+            <h3>Abstract Syntax Tree</h3>
+            <p>The expression is organized into a tree that shows how operations are grouped.</p>
+          </div>
+          <span class="count-pill">{{ result.ast?.length ?? 0 }} statements</span>
+        </div>
+        @if (astLines.length > 0) {
+          <pre class="tree-output">{{ astLines.join('\n') }}</pre>
+          <div class="info-note"><b>How to read it:</b> parent nodes describe an operation or assignment; indented lines show the values that belong to it.</div>
+        } @else {
+          <div class="empty-note">No syntax tree is available. Check the source code.</div>
+        }
+      }
+      @case ('semantic') {
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Phase 03 · Semantic analysis</span>
+            <h3>Variables and inferred types</h3>
+            <p>The compiler checks variable definitions and determines whether values are Integer or Float.</p>
+          </div>
+          <span class="count-pill">{{ symbolEntries.length }} variables</span>
+        </div>
+        @if (symbolEntries.length > 0) {
+          <div class="table-wrap symbol-wrap">
+            <table>
+              <thead><tr><th>Variable</th><th>Inferred type</th><th>Defined at</th></tr></thead>
+              <tbody>
+                @for (entry of symbolEntries; track entry.name) {
+                  <tr>
+                    <td class="variable-name">{{ entry.name }}</td>
+                    <td><span class="type-badge" [class.float-type]="entry.type === 'Float'">{{ entry.type }}</span></td>
+                    <td class="muted">L{{ entry.definedAt.line }} : C{{ entry.definedAt.column }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <div class="empty-note">No variables were defined in this program.</div>
+        }
+        <div class="subsection-heading">
+          <h4>Annotated syntax tree</h4>
+          <span>Types are shown beside expression nodes</span>
+        </div>
+        @if (astLines.length > 0) {
+          <pre class="tree-output">{{ astLines.join('\n') }}</pre>
+        }
+      }
+    }
+  }
+</div>
