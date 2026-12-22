@@ -1,0 +1,176 @@
+<div class="app-shell" dir="rtl">
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Mini Compiler Home">
+      <span class="brand-mark"><i></i><i></i><i></i></span>
+      <span><strong>Mini Compiler Lab</strong><small>مختبر تعليمي لفهم المترجم</small></span>
+    </a>
+    <div class="topbar-status"><span class="status-dot"></span> المحاكي جاهز <b>ANGULAR</b></div>
+  </header>
+
+  <main class="page" id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span></span> INTERACTIVE COMPILER VISUALIZER</div>
+        <h1>من الكود المكتوب<br><em>إلى تعليمات قابلة للتنفيذ</em></h1>
+        <p>اكتب برنامجًا رياضيًا صغيرًا، وشاهد كيف يفهمه المترجم مرحلة بعد مرحلة، ثم يحوّله إلى تعليمات وينفّذها أمامك.</p>
+        <div class="hero-tags"><span>6 مراحل واضحة</span><span>أمثلة جاهزة</span><span>تنفيذ خطوة بخطوة</span></div>
+      </div>
+      <div class="hero-flow" aria-label="مراحل عمل المترجم">
+        <div><b>01</b><span>Source Code</span></div><i>→</i>
+        <div><b>02</b><span>Compiler</span></div><i>→</i>
+        <div><b>03</b><span>Machine</span></div>
+      </div>
+    </section>
+
+    <section class="stats-grid">
+      <article class="stat"><span>عدد الأسطر</span><strong>{{ lineNumbers.length }}</strong><small>Source lines</small></article>
+      <article class="stat"><span>الرموز</span><strong>{{ tokenCount }}</strong><small>Tokens</small></article>
+      <article class="stat"><span>المتغيرات</span><strong>{{ variableCount }}</strong><small>Symbol table</small></article>
+      <article class="stat" [class.stat-error]="errorCount > 0"><span>الأخطاء</span><strong>{{ errorCount }}</strong><small>{{ errorCount ? 'Needs attention' : 'No errors found' }}</small></article>
+    </section>
+
+    <section class="workbench-card">
+      <div class="workbench-heading">
+        <div><span class="section-kicker">WORKSPACE</span><h2>جرّب المترجم بنفسك</h2><p>اختار مثالًا أو اكتب كودك، وبعدها اضغط «ترجمة البرنامج».</p></div>
+        <div class="heading-actions">
+          <label class="sample-picker"><span>مثال جاهز</span>
+            <select [value]="selectedSample" (change)="onSampleChange($event)" aria-label="اختر مثالًا جاهزًا">
+              @for (sample of samples; track sample.id) { <option [value]="sample.id">{{ sample.title }}</option> }
+              @if (selectedSample === 'custom') { <option value="custom">كود خاص</option> }
+            </select>
+          </label>
+          <button class="primary-button" type="button" (click)="compileProgram()" [disabled]="isCompiling"><span>▶</span> {{ isCompiling ? 'جاري التحليل...' : 'ترجمة البرنامج' }}</button>
+        </div>
+      </div>
+
+      <div class="workbench">
+        <section class="editor-panel">
+          <div class="panel-topline"><div class="file-label"><span class="file-icon">⌘</span><strong>program.mini</strong><small>MINI LANGUAGE</small></div><button class="copy-button" type="button" (click)="copyCode()">{{ copied ? 'تم النسخ ✓' : 'نسخ الكود' }}</button></div>
+          <div class="editor-caption"><strong>الكود المصدري</strong><span>{{ sampleDescription }}</span></div>
+          <div class="code-editor" [class.is-busy]="isCompiling">
+            <div class="line-numbers" aria-hidden="true">@for (line of lineNumbers; track line) { <span>{{ line }}</span> }</div>
+            <textarea [value]="code" (input)="onCodeInput($event)" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" dir="ltr" aria-label="Source code editor" placeholder="# Write your program here..."></textarea>
+          </div>
+          <div class="editor-bottom"><span><i></i> اكتب أمرًا في كل سطر</span><span>{{ code.length }} حرف · {{ lineNumbers.length }} سطر</span></div>
+          <div class="optimization-settings">
+            <div><strong>خيارات التحسين</strong><small>تقدر تشغّل أو توقف كل طريقة وتقارن النتيجة.</small></div>
+            <label><input type="checkbox" [checked]="constantFolding" (change)="toggleConstantFolding($event)"> Constant Folding</label>
+            <label><input type="checkbox" [checked]="deadCodeElimination" (change)="toggleDeadCodeElimination($event)"> Dead Code Elimination</label>
+          </div>
+        </section>
+
+        <section class="results-panel">
+          <div class="results-heading"><div><span class="section-kicker">COMPILER PIPELINE</span><h3>نتائج مراحل الترجمة</h3></div><span class="result-status" [class.result-status-error]="errorCount > 0"><i></i>{{ errorCount ? 'يوجد خطأ' : 'تم التحليل' }}</span></div>
+
+          <nav class="stage-nav" aria-label="مراحل المترجم">
+            @for (stage of stages; track stage.id) {
+              <button type="button" [class.active]="selectedStage === stage.id" (click)="selectStage(stage.id)">
+                <b>{{ stage.number }}</b><strong>{{ stage.title }}</strong><small>{{ stage.subtitle }}</small>
+              </button>
+            }
+          </nav>
+
+          <div class="stage-content">
+            @if (!result) {
+              <div class="empty-state"><span>!</span><h3>لم يتم تحليل البرنامج</h3><p>راجع الكود ثم اضغط «ترجمة البرنامج».</p></div>
+            } @else {
+              @switch (selectedStage) {
+                @case ('lexical') {
+                  <div class="content-title"><div><span class="phase-number">PHASE 01</span><h3>التحليل المعجمي <small>Lexical Analysis</small></h3><p>يقطّع الكود إلى رموز صغيرة ويحدد نوع كل رمز.</p></div><span class="count-chip">{{ tokens.length }} Tokens</span></div>
+                  @if (stageErrors.length) { <div class="error-list">@for (error of stageErrors; track $index) { <div class="error-item"><b>خطأ في السطر {{ error.position.line }}</b><span>{{ error.message }}</span></div> }</div> }
+                  @if (tokens.length) {
+                    <div class="lexeme-preview"><div><strong>الرموز كما تعرّف عليها المحلل</strong><small>اضغط على أي رمز لتتبّعه</small></div><div class="lexeme-strip" dir="ltr">@for (token of tokens; track $index) { <button type="button" [class.lexeme-selected]="selectedToken === token" [class.lexeme-name]="token.type === 'IDENTIFIER'" [class.lexeme-number]="token.type === 'INTEGER' || token.type === 'FLOAT'" (click)="selectToken(token)" [title]="token.type">{{ token.lexeme }}</button> }</div></div>
+                    <div class="table-scroll"><table><thead><tr><th>الرمز</th><th>النص</th><th>الموقع</th><th>القيمة</th></tr></thead><tbody>
+                      @for (token of tokens; track $index) {
+                        <tr [class.row-selected]="selectedToken === token" [class.row-source]="isSourceLineSelected(token.position.line)" (click)="selectToken(token)" tabindex="0" (keydown.enter)="selectToken(token)">
+                          <td><span class="token-type" [class.token-identifier]="token.type === 'IDENTIFIER'" [class.token-number]="token.type === 'INTEGER' || token.type === 'FLOAT'">{{ token.type }}</span></td>
+                          <td dir="ltr" class="code-cell">{{ token.lexeme }}</td><td>L{{ token.position.line }} : C{{ token.position.column }}</td><td>{{ token.literal === undefined ? '—' : token.literal }}</td>
+                        </tr>
+                      }
+                    </tbody></table></div>
+                    <div class="hint-box">اضغط على أي صف لاختياره، ثم انتقل إلى المراحل التالية لتتبّع السطر الذي جاء منه.</div>
+                  } @else { <div class="empty-note">لا توجد رموز لعرضها.</div> }
+                }
+                @case ('syntax') {
+                  <div class="content-title"><div><span class="phase-number">PHASE 02</span><h3>التحليل النحوي <small>Syntax Analysis</small></h3><p>يرتّب الرموز في شجرة توضّح علاقة العمليات ببعضها.</p></div><span class="count-chip">{{ result.ast?.length ?? 0 }} Statements</span></div>
+                  @if (stageErrors.length) { <div class="error-list">@for (error of stageErrors; track $index) { <div class="error-item"><b>خطأ في السطر {{ error.position.line }}</b><span>{{ error.message }}</span></div> }</div> }
+                  @if (astLines.length) { <pre class="code-output" dir="ltr">{{ astLines.join('\n') }}</pre><div class="hint-box">العقدة الرئيسية تمثل التعليمة، والعقد المتداخلة تمثل أجزاء التعبير. مثلًا الضرب يظهر داخل الجمع إذا كانت له أولوية أعلى.</div> }
+                  @else { <div class="empty-note">لا يمكن تكوين شجرة بسبب خطأ في تركيب الكود.</div> }
+                }
+                @case ('semantic') {
+                  <div class="content-title"><div><span class="phase-number">PHASE 03</span><h3>التحليل الدلالي <small>Semantic Analysis</small></h3><p>يتأكد من تعريف المتغيرات وثبات نوعها، ويعرض جدول الرموز.</p></div><span class="count-chip">{{ symbolEntries.length }} Variables</span></div>
+                  @if (stageErrors.length) { <div class="error-list">@for (error of stageErrors; track $index) { <div class="error-item"><b>خطأ دلالي · السطر {{ error.position.line }}</b><span>{{ error.message }}</span></div> }</div> }
+                  @if (symbolEntries.length) {
+                    <div class="table-scroll"><table><thead><tr><th>المتغير</th><th>نوع البيانات</th><th>النطاق</th><th>تم تعريفه في</th></tr></thead><tbody>
+                      @for (entry of symbolEntries; track entry.name) { <tr [class.row-selected]="selectedToken?.lexeme === entry.name"><td class="variable-name" dir="ltr">{{ entry.name }}</td><td><span class="type-chip" [class.float-chip]="entry.type === 'Float'">{{ entry.type }}</span></td><td>{{ entry.scope }}</td><td>L{{ entry.definedAt.line }} : C{{ entry.definedAt.column }}</td></tr> }
+                    </tbody></table></div>
+                  } @else { <div class="empty-note">لا يوجد جدول رموز متاح.</div> }
+                  @if (annotatedAstLines.length) { <div class="subheading"><strong>الشجرة بعد إضافة أنواع البيانات</strong><small>Annotated AST</small></div><pre class="code-output compact" dir="ltr">{{ annotatedAstLines.join('\n') }}</pre> }
+                  <div class="hint-box">اللغة التعليمية هنا تستخدم نطاقًا عامًا واحدًا (Global Scope). أول إسناد للمتغير يحدد نوعه، وأي إسناد لاحق بنوع مختلف يظهر كخطأ.</div>
+                }
+                @case ('intermediate') {
+                  <div class="content-title"><div><span class="phase-number">PHASE 04</span><h3>الكود الوسيط <small>Intermediate Code · TAC</small></h3><p>يحوّل التعبيرات إلى تعليمات بسيطة من ثلاث خانات: نتيجة وعاملان.</p></div><span class="count-chip">{{ result.tac.length }} Instructions</span></div>
+                  @if (result.tac.length) {
+                    <div class="tac-list" dir="ltr">@for (instruction of result.tac; track instruction.id) { <div class="tac-row" [class.trace-highlight]="isTacSelected(instruction)"><span>{{ instruction.id.toString().padStart(2, '0') }}</span><code>{{ formatTac(instruction) }}</code><small>line {{ instruction.sourceLine }}</small></div> }</div>
+                    <div class="hint-box">مثلًا: <code>t1 = a * b</code> تعني احسب الضرب وخزّن النتيجة في متغير مؤقت اسمه t1.</div>
+                  } @else { <div class="empty-note">لا يوجد كود وسيط؛ يجب إصلاح أخطاء التحليل أولًا.</div> }
+                }
+                @case ('optimization') {
+                  <div class="content-title"><div><span class="phase-number">PHASE 05</span><h3>تحسين الكود <small>Code Optimization</small></h3><p>يقارن التعليمات قبل التحسين وبعده لتقليل العمليات غير الضرورية.</p></div><span class="count-chip">{{ result.optimizationChanges.length }} Changes</span></div>
+                  <div class="comparison-grid">
+                    <div class="comparison-card"><div class="comparison-heading"><strong>قبل التحسين</strong><span>{{ result.tac.length }} سطر</span></div><pre dir="ltr">{{ tacBeforeText }}</pre></div>
+                    <div class="comparison-card after-card"><div class="comparison-heading"><strong>بعد التحسين</strong><span>{{ result.optimizedTac.length }} سطر</span></div><pre dir="ltr">{{ tacAfterText }}</pre></div>
+                  </div>
+                  @if (result.optimizationChanges.length) {
+                    <div class="subheading"><strong>إيه اللي اتغيّر؟</strong><small>Optimization log</small></div>
+                    <div class="change-list">@for (change of result.optimizationChanges; track $index) { <article class="change-item" [class.trace-highlight]="isOptimizationSelected(change.before, change.after)"><span class="change-badge">{{ change.technique }}</span><code dir="ltr">{{ change.before }} → {{ change.after }}</code><p>{{ change.explanation }}</p></article> }</div>
+                  } @else { <div class="hint-box">لم تحدث تغييرات. جرّب تفعيل الطريقتين أو استخدم مثال «تجربة كاملة» لرؤية الفرق.</div> }
+                }
+                @case ('target') {
+                  <div class="content-title"><div><span class="phase-number">PHASE 06</span><h3>كود الآلة والتنفيذ <small>Target Code & Simple Computer</small></h3><p>التعليمات الناتجة تعمل على كمبيوتر تعليمي بسيط يعتمد على Accumulator.</p></div><span class="count-chip">{{ result.machineCode.length }} Instructions</span></div>
+                  @if (result.machineCode.length) {
+                    <div class="machine-actions"><button class="primary-button small-button" type="button" (click)="stepMachine()" [disabled]="executionFinished">خطوة واحدة ▶</button><button class="secondary-button" type="button" (click)="runMachine()">تشغيل كامل</button><button class="secondary-button" type="button" (click)="resetMachine()">إعادة ضبط ↺</button></div>
+                    <div class="machine-layout">
+                      <div class="machine-code"><div class="subheading"><strong>تعليمات Simple Computer</strong><small>Machine instructions</small></div>
+                        @for (instruction of result.machineCode; track instruction.address) { <div class="machine-row" [class.machine-current]="currentMachineState.address === instruction.address" [class.trace-highlight]="isMachineLineSelected(instruction)"><span>{{ instruction.address.toString().padStart(2, '0') }}</span><code>{{ instruction.opcode }} {{ instruction.operand ?? '' }}</code><small>{{ instruction.description }}</small></div> }
+                      </div>
+                      <div class="machine-state"><div class="subheading"><strong>حالة الكمبيوتر</strong><small>Live state</small></div>
+                        <div class="accumulator"><span>ACCUMULATOR</span><strong>{{ currentMachineState.accumulator }}</strong></div>
+                        <div class="pc-box"><span>PROGRAM COUNTER</span><strong>{{ currentMachineState.address < 0 ? '—' : currentMachineState.address }}</strong></div>
+                        <div class="memory-box"><b>Memory</b>@if (machineMemoryEntries.length) { @for (entry of machineMemoryEntries; track entry[0]) { <div><code>{{ entry[0] }}</code><strong>{{ entry[1] }}</strong></div> } } @else { <small>الذاكرة فارغة حتى يبدأ التنفيذ.</small> }</div>
+                        <div class="output-box"><b>Program Output</b>@if (currentMachineState.outputs.length) { @for (output of currentMachineState.outputs; track $index) { <div><code>{{ output.name }}</code><strong>{{ output.value }}</strong></div> } } @else { <small>الناتج سيظهر هنا بعد تنفيذ أمر PRINT.</small> }</div>
+                        @if (currentMachineState.error) { <div class="runtime-error"><b>Runtime Error</b><span>{{ currentMachineState.error }}</span></div> }
+                        @if (currentMachineState.halted && !currentMachineState.error) { <div class="success-note">اكتمل التنفيذ بنجاح.</div> }
+                      </div>
+                    </div>
+                    <div class="hint-box">جرّب «خطوة واحدة» لمتابعة كل تعليمة وملاحظة تغيّر الـAccumulator والذاكرة. زر «تشغيل كامل» ينفّذ البرنامج حتى النهاية.</div>
+                  } @else { <div class="empty-note">لن يتم توليد كود الآلة إلا بعد نجاح المراحل الثلاث الأولى.</div> }
+                }
+              }
+
+              @if (selectedToken) {
+                <div class="trace-card"><div><span>TRACE SELECTED SOURCE</span><b dir="ltr">{{ selectedToken.lexeme || selectedToken.type }}</b></div><p>{{ selectedTraceText }}</p></div>
+              }
+            }
+          </div>
+
+          <div class="stage-footer"><button class="secondary-button" type="button" (click)="previousStage()" [disabled]="currentStageIndex === 0">→ المرحلة السابقة</button><span>المرحلة {{ currentStageIndex + 1 }} من {{ stages.length }}</span><button class="secondary-button" type="button" (click)="nextStage()" [disabled]="currentStageIndex === stages.length - 1">المرحلة التالية ←</button></div>
+        </section>
+      </div>
+    </section>
+
+    <section class="learning-section">
+      <div class="learning-heading"><span class="section-kicker">THE BIG PICTURE</span><h2>المترجم بيعمل إيه بالضبط؟</h2><p>كل مرحلة تأخذ نتيجة المرحلة السابقة وتضيف لها معنى جديدًا.</p></div>
+      <div class="learning-grid">
+        <article><b>01 · Lexical</b><strong>يتعرّف على الكلمات والرموز</strong><p>مثل الأرقام وأسماء المتغيرات وعلامات الجمع والضرب.</p></article>
+        <article><b>02 · Syntax</b><strong>يفهم ترتيب الأوامر</strong><p>يبني شجرة توضح أي عملية تتنفذ قبل الأخرى.</p></article>
+        <article><b>03 · Semantic</b><strong>يتأكد من معنى البرنامج</strong><p>يراجع تعريف المتغيرات وأنواع البيانات.</p></article>
+        <article><b>04 · TAC</b><strong>يبسّط شكل التعبير</strong><p>يقسم العملية الكبيرة إلى خطوات صغيرة ومؤقتة.</p></article>
+        <article><b>05 · Optimize</b><strong>يحذف الشغل غير الضروري</strong><p>يحسب الثوابت مبكرًا ويحذف النتائج غير المستخدمة.</p></article>
+        <article><b>06 · Target Code</b><strong>يحوّله إلى تعليمات آلة</strong><p>ثم يشغّلها على الكمبيوتر الافتراضي ويعرض الناتج.</p></article>
+      </div>
+    </section>
+
+    <footer class="page-footer"><span>MINI COMPILER LAB · EDUCATIONAL SIMULATION</span><button type="button" (click)="restoreExample()">↺ استعادة التجربة الأساسية</button></footer>
+  </main>
+</div>

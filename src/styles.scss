@@ -1,0 +1,19 @@
+:root {
+  color-scheme: light;
+  font-family: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #f4f7fb;
+}
+* { box-sizing: border-box; }
+html, body { min-width: 320px; min-height: 100%; margin: 0; }
+body { min-height: 100vh; }
+button, select, textarea { font: inherit; }
+button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #6f91df; outline-offset: 2px; }
+::selection { color: #18305b; background: #dce8ff; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #f2f5fa; }
+::-webkit-scrollbar-thumb { border-radius: 8px; background: #ccd6e5; }
+::-webkit-scrollbar-thumb:hover { background: #aabbd5; }
